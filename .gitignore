@@ -2,13 +2,13 @@
 # ffmpeg/), Audacity source trees and build output stay local.
 /*
 !/.gitignore
+!/.gitattributes
 !/README.md
 !/LICENSE
 !/fetch-deps.cmd
-!/adr4/
-!/mod-adr/
-/mod-adr/*
-!/mod-adr/VideoDecoder.cpp
-!/mod-adr/VideoDecoder.h
-!/mod-adr/decoder-test/
-!/.gitattributes
+!/common/
+!/au3/
+!/au4/
+!/tests/
+!/setup/
+!/VERSION

@@ -1,4 +1,4 @@
-ADR Video (Audacity ADR for Audacity 4)
+ADR Video (Audacity ADR) for Audacity 4
 
 ADR Video is free software under the GNU General Public License version 3,
 the same licence as Audacity 4. Source code:

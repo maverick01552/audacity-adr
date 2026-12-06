@@ -1,7 +1,7 @@
 ﻿// Checks VideoDecoder lands on the right frame for any time t:
 // the shown frame must be floor(t * fps) (the frame on screen at t).
 // Build and run: mod-adr\decoder-test\run-decoder-test.cmd
-#include "../VideoDecoder.h"
+#include "VideoDecoder.h"
 
 #include <cmath>
 #include <cstdio>

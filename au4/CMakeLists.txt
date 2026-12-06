@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
-project(adr_video VERSION 0.1.0 LANGUAGES CXX)
+file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../VERSION" ADR_VERSION LIMIT_COUNT 1)
+project(adr_video VERSION ${ADR_VERSION} LANGUAGES CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/../VERSION")
 
 # Audacity ADR for Audacity 4: a native extension DLL plus its manifest and
 # script, packaged as ADR-Video-<version>.mext (drag onto Audacity to install).
@@ -8,7 +10,7 @@ set(ADR_QT_DIR "${CMAKE_CURRENT_LIST_DIR}/../qt/6.10.1/msvc2022_64" CACHE PATH
    "Qt headers/libs matching the Qt that Audacity 4 ships (6.10.1, MSVC)")
 set(ADR_FFMPEG_DIR "${CMAKE_CURRENT_LIST_DIR}/../ffmpeg/ffmpeg-n8.1-latest-win64-lgpl-shared-8.1"
    CACHE PATH "FFmpeg shared build with bin/, include/ and lib/")
-set(ADR_DECODER_DIR "${CMAKE_CURRENT_LIST_DIR}/../mod-adr")
+set(ADR_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}/../common")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,32 +19,32 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 
 add_library(adr_video SHARED
-   native/AdrWindow.cpp
-   native/AdrWindow.h
-   native/Beeper.cpp
-   native/Beeper.h
-   native/Cues.cpp
-   native/Cues.h
-   native/ExtensionApi.h
-   native/ExtensionEntry.cpp
-   native/FrameWorker.cpp
-   native/FrameWorker.h
-   native/GuidePanel.cpp
-   native/GuidePanel.h
-   native/GuideTrack.cpp
-   native/GuideTrack.h
-   native/QtBridge.cpp
-   native/QtBridge.h
-   native/Timecode.cpp
-   native/Timecode.h
-   native/VideoView.cpp
-   native/VideoView.h
-   ${ADR_DECODER_DIR}/VideoDecoder.cpp
-   ${ADR_DECODER_DIR}/VideoDecoder.h
+   ${ADR_COMMON_DIR}/AdrWindow.cpp
+   ${ADR_COMMON_DIR}/AdrWindow.h
+   ${ADR_COMMON_DIR}/Beeper.cpp
+   ${ADR_COMMON_DIR}/Beeper.h
+   ${ADR_COMMON_DIR}/Cues.cpp
+   ${ADR_COMMON_DIR}/Cues.h
+   ExtensionApi.h
+   ExtensionEntry.cpp
+   ${ADR_COMMON_DIR}/FrameWorker.cpp
+   ${ADR_COMMON_DIR}/FrameWorker.h
+   ${ADR_COMMON_DIR}/GuidePanel.cpp
+   ${ADR_COMMON_DIR}/GuidePanel.h
+   ${ADR_COMMON_DIR}/GuideTrack.cpp
+   ${ADR_COMMON_DIR}/GuideTrack.h
+   QtHost.cpp
+   ${ADR_COMMON_DIR}/Host.h
+   ${ADR_COMMON_DIR}/Timecode.cpp
+   ${ADR_COMMON_DIR}/Timecode.h
+   ${ADR_COMMON_DIR}/VideoView.cpp
+   ${ADR_COMMON_DIR}/VideoView.h
+   ${ADR_COMMON_DIR}/VideoDecoder.cpp
+   ${ADR_COMMON_DIR}/VideoDecoder.h
 )
 target_include_directories(adr_video PRIVATE
-   native
-   ${ADR_DECODER_DIR}
+   .
+   ${ADR_COMMON_DIR}
    "${ADR_FFMPEG_DIR}/include"
    "${ADR_QT_DIR}/include"
    "${ADR_QT_DIR}/include/QtCore"
@@ -93,8 +95,10 @@ file(GLOB FFMPEG_RUNTIME
    "${ADR_FFMPEG_DIR}/bin/avformat-*.dll" "${ADR_FFMPEG_DIR}/bin/avcodec-*.dll"
    "${ADR_FFMPEG_DIR}/bin/avutil-*.dll" "${ADR_FFMPEG_DIR}/bin/swscale-*.dll"
    "${ADR_FFMPEG_DIR}/bin/swresample-*.dll")
+# The manifest gets its version from ../VERSION.
+configure_file(extension/manifest.json "${CMAKE_CURRENT_BINARY_DIR}/manifest.json" @ONLY)
 set(EXTENSION_FILES
-   "${CMAKE_CURRENT_LIST_DIR}/extension/manifest.json"
+   "${CMAKE_CURRENT_BINARY_DIR}/manifest.json"
    "${CMAKE_CURRENT_LIST_DIR}/extension/main.js"
    "${CMAKE_CURRENT_LIST_DIR}/LICENSES.txt")
 add_custom_command(OUTPUT "${MEXT}"

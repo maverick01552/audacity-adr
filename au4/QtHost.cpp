@@ -6,7 +6,7 @@
 // "currentValue" property of its time item: the play position in seconds.
 // These are Audacity internals and may change in a future version.
 
-#include "QtBridge.h"
+#include "Host.h"
 
 #include <algorithm>
 
@@ -85,7 +85,7 @@ QObject *FindTimeItem(QObject *model)
 
 } // namespace
 
-namespace qtbridge {
+namespace host {
 
 void RunOnGuiThread(void (*fn)())
 {
@@ -205,4 +205,4 @@ bool ImportAudio(const std::wstring &path, double startTime, std::wstring &error
    return true;
 }
 
-} // namespace qtbridge
+} // namespace host

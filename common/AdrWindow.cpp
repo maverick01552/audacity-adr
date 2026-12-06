@@ -35,7 +35,7 @@
 #include "FrameWorker.h"
 #include "GuidePanel.h"
 #include "GuideTrack.h"
-#include "QtBridge.h"
+#include "Host.h"
 #include "Timecode.h"
 #include "VideoView.h"
 
@@ -58,7 +58,7 @@ enum : int {
    IdPopOut, IdTalentNote,
    IdTcLabel, IdTcEdit, IdRateLabel, IdRateCombo, IdStreamerCheck, IdStreamerLabel,
    IdStreamerEdit, IdBeepCheck, IdPrerollLabel, IdPrerollEdit, IdLineCheck, IdBurnInCheck,
-   IdTalentTcCheck,
+   IdTalentTcCheck, IdAutoAudioCheck,
    IdGuideButton, IdGuidePopOut, IdGuideClose, IdGuideDock,
 };
 
@@ -174,6 +174,7 @@ struct GuideResult {
    bool ok;
    std::wstring text; // path, or the error
    double at;         // timeline position for the new track
+   bool automatic;    // made because a video was opened, not by the button
 };
 
 // ---------------------------------------------------------------------------
@@ -218,7 +219,7 @@ private:
    void OpenVideo();
    void StepFrame(int direction);
    void SetOffset(double offset);
-   void MakeGuideTrack();
+   void MakeGuideTrack(bool automatic = false);
    void OnGuideDone(std::unique_ptr<GuideResult> result);
    void UpdateDisplaySize();
    void InvalidateViews();
@@ -300,7 +301,8 @@ private:
    HWND mTcLabel = nullptr, mTcEdit = nullptr, mRateLabel = nullptr, mRateCombo = nullptr,
         mStreamerCheck = nullptr, mStreamerLabel = nullptr, mStreamerEdit = nullptr,
         mBeepCheck = nullptr, mPrerollLabel = nullptr, mPrerollEdit = nullptr,
-        mLineCheck = nullptr, mBurnInCheck = nullptr, mTalentTcCheck = nullptr;
+        mLineCheck = nullptr, mBurnInCheck = nullptr, mTalentTcCheck = nullptr,
+        mAutoAudioCheck = nullptr;
    RECT mTabRects[TabCount]{};
    int mTabBottom = 0;
 
@@ -325,6 +327,9 @@ private:
    bool mLineText = ReadSetting(L"LineText", 1) != 0;
    bool mBurnIn = ReadSetting(L"BurnIn", 1) != 0;
    bool mTalentTc = ReadSetting(L"TalentTc", 0) != 0;
+   // Put the video's audio on the timeline when a video is opened.
+   bool mAutoAudio = ReadSetting(L"AutoAudio", 1) != 0;
+   bool mAutoAudioPending = false;
    bool mTalentPopped = ReadSetting(L"TalentPopped", 0) != 0;
    RECT mTalentRect = { LONG(int(ReadSetting(L"TalentX", 0))), LONG(int(ReadSetting(L"TalentY", 0))),
                         LONG(int(ReadSetting(L"TalentX", 0)) + int(ReadSetting(L"TalentW", 0))),
@@ -381,7 +386,7 @@ void VideoWindow::Toggle()
 
 bool VideoWindow::Create()
 {
-   mMain = static_cast<HWND>(qtbridge::FindMainWindowHandle());
+   mMain = static_cast<HWND>(host::FindMainWindowHandle());
    if (!mMain) {
       MessageBoxW(nullptr, L"Could not find Audacity's main window.", L"ADR Video",
                   MB_OK | MB_ICONERROR);
@@ -536,6 +541,8 @@ void VideoWindow::CreateControls()
    mBurnInCheck = Make(L"BUTTON", L"Timecode burn-in", check, IdBurnInCheck, TabSetup);
    mTalentTcCheck = Make(L"BUTTON", L"Timecode on talent display", check, IdTalentTcCheck,
                          TabSetup);
+   mAutoAudioCheck = Make(L"BUTTON", L"Put the video's audio on the timeline when opening a video",
+                          check, IdAutoAudioCheck, TabSetup);
 
    for (const wchar_t *side : { L"Right", L"Left", L"Top", L"Bottom", L"Float" })
       SendMessageW(mDock, CB_ADDSTRING, 0, LPARAM(side));
@@ -587,6 +594,7 @@ void VideoWindow::LoadSetupControls()
    SendMessageW(mLineCheck, BM_SETCHECK, mLineText ? BST_CHECKED : BST_UNCHECKED, 0);
    SendMessageW(mBurnInCheck, BM_SETCHECK, mBurnIn ? BST_CHECKED : BST_UNCHECKED, 0);
    SendMessageW(mTalentTcCheck, BM_SETCHECK, mTalentTc ? BST_CHECKED : BST_UNCHECKED, 0);
+   SendMessageW(mAutoAudioCheck, BM_SETCHECK, mAutoAudio ? BST_CHECKED : BST_UNCHECKED, 0);
    mLoadingSetup = false;
 }
 
@@ -762,6 +770,9 @@ void VideoWindow::Layout()
       top += row;
       left = margin;
       fromLeft(mTalentTcCheck, Px(240), top);
+      top += row;
+      left = margin;
+      fromLeft(mAutoAudioCheck, Px(400), top);
       break;
    }
    }
@@ -810,7 +821,7 @@ void VideoWindow::SelectTab(int tab)
 void VideoWindow::Show()
 {
    if (!mPlayheadOk)
-      mPlayheadOk = qtbridge::AttachPlayhead(mPlayheadError);
+      mPlayheadOk = host::AttachPlayhead(mPlayheadError);
    if (mDockSide != Dock::Float) {
       MakeRoomForDock();
       Reposition();
@@ -1116,6 +1127,7 @@ void VideoWindow::OpenVideo()
    SetWindowTextW(mFile, FileNameOf(mVideoPath).c_str());
    EnableWindow(mGuide, FALSE);
    Note(L"Opening...");
+   mAutoAudioPending = mAutoAudio;
    mWorker->Open(mVideoPath);
    mLastSent = NAN;
 }
@@ -1128,7 +1140,7 @@ void VideoWindow::StepFrame(int direction)
    const double videoTime = mLastProjectTime - mOffset;
    const double frame = std::floor(videoTime * fps + 1e-6) + direction;
    // Land a hair inside the frame so rounding can't show the one before.
-   qtbridge::Seek(mOffset + frame / fps + 0.0005);
+   host::Seek(mOffset + frame / fps + 0.0005);
 }
 
 void VideoWindow::SetOffset(double offset)
@@ -1141,7 +1153,7 @@ void VideoWindow::SetOffset(double offset)
    UpdateOverlay();
 }
 
-void VideoWindow::MakeGuideTrack()
+void VideoWindow::MakeGuideTrack(bool automatic)
 {
    if (!mInfo.open || mGuideBusy || mVideoPath.empty())
       return;
@@ -1170,14 +1182,16 @@ void VideoWindow::MakeGuideTrack()
    const double at = std::max(0.0, mOffset);
    mGuideBusy = true;
    EnableWindow(mGuide, FALSE);
-   Note(L"Extracting the video's audio for a guide track...");
+   Note(L"Putting the video's audio on the timeline...");
 
    const HWND hwnd = mHwnd;
    const std::wstring video = mVideoPath;
-   std::thread([hwnd, video, out, trim, at] {
+   std::thread([hwnd, video, out, trim, at, automatic] {
       std::wstring error;
       const bool ok = ExtractGuideAudio(video, out, trim, error);
-      auto *result = new GuideResult{ ok, ok ? out : error, at };
+      if (!ok)
+         DeleteFileW(out.c_str()); // don't leave an empty or partial WAV behind
+      auto *result = new GuideResult{ ok, ok ? out : error, at, automatic };
       if (!PostMessageW(hwnd, kMsgGuideDone, 0, LPARAM(result)))
          delete result;
    }).detach();
@@ -1188,8 +1202,13 @@ void VideoWindow::OnGuideDone(std::unique_ptr<GuideResult> result)
    mGuideBusy = false;
    EnableWindow(mGuide, mInfo.open);
    std::wstring error;
-   if (result->ok && qtbridge::ImportAudio(result->text, result->at, error)) {
-      Note(L"Guide track added: " + FileNameOf(result->text));
+   if (result->ok && host::ImportAudio(result->text, result->at, error)) {
+      Note(L"Video audio added as a track: " + FileNameOf(result->text));
+      return;
+   }
+   // A video without sound is fine when it was just opened; say so quietly.
+   if (result->automatic && !result->ok) {
+      Note(result->text + L" Nothing was added to the timeline.");
       return;
    }
    if (result->ok)
@@ -1470,7 +1489,7 @@ void VideoWindow::CommitTimeEdit(bool in)
 void VideoWindow::JumpToCue(int index)
 {
    if (index >= 0 && index < int(mCues.size()))
-      qtbridge::Seek(mOffset + mCues[index].in - mPreroll);
+      host::Seek(mOffset + mCues[index].in - mPreroll);
 }
 
 void VideoWindow::ImportCues()
@@ -1762,7 +1781,7 @@ LRESULT VideoWindow::HandleGuide(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
 void VideoWindow::OnSyncTimer()
 {
-   const double t = qtbridge::PlayheadSeconds();
+   const double t = host::PlayheadSeconds();
    if (t < 0)
       return;
    const ULONGLONG now = GetTickCount64();
@@ -2131,6 +2150,7 @@ void VideoWindow::OnSetupCommand(int id, int code)
    case IdLineCheck:
    case IdBurnInCheck:
    case IdTalentTcCheck:
+   case IdAutoAudioCheck:
       if (code == BN_CLICKED) {
          struct { int id; bool *value; const wchar_t *name; HWND box; } boxes[] = {
             { IdStreamerCheck, &mStreamers, L"Streamers", mStreamerCheck },
@@ -2138,6 +2158,7 @@ void VideoWindow::OnSetupCommand(int id, int code)
             { IdLineCheck, &mLineText, L"LineText", mLineCheck },
             { IdBurnInCheck, &mBurnIn, L"BurnIn", mBurnInCheck },
             { IdTalentTcCheck, &mTalentTc, L"TalentTc", mTalentTcCheck },
+            { IdAutoAudioCheck, &mAutoAudio, L"AutoAudio", mAutoAudioCheck },
          };
          for (auto &b : boxes)
             if (b.id == id) {
@@ -2340,6 +2361,9 @@ LRESULT VideoWindow::Handle(UINT msg, WPARAM wp, LPARAM lp)
       EnableWindow(mGuide, mInfo.open && !mGuideBusy);
       mLastSent = NAN;
       OnTimecodeChanged(); // the rate may come from the video
+      if (mInfo.open && mAutoAudioPending)
+         MakeGuideTrack(true); // so the source plays along right away
+      mAutoAudioPending = false;
       return 0;
    }
 

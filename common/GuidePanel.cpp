@@ -21,7 +21,7 @@ ADR Video shows a video next to Audacity, frame-locked to Audacity's play positi
 Quick start
  1. Open or create a project in Audacity.
  2. Tools > ADR Video opens this window.
- 3. Click "Open Video..." and choose your video.
+ 3. Click "Open Video..." and choose your video. Its audio is added to the timeline as a new track, so you can press play and watch the original straight away.
  4. Press Space in Audacity. The picture follows playback, and clicking on the timeline shows that frame.
 
 The window
@@ -110,7 +110,7 @@ Timecode on the talent display is off by default (actors find it distracting). T
 
 The guide track is the video's original production audio, the performance the actor matches and the reference for checking sync.
 
-"Guide Track" (top bar):
+When you open a video, its audio is put on the timeline for you automatically (turn this off in Setup). "Guide Track" (top bar) does the same again at any time, for example after changing the video's Start time:
  1. Extracts the video's audio as a mono WAV, saved next to the video as "<video name> (guide).wav" (or in your temp folder if that folder isn't writable).
  2. Adds it to your project as a new track, lined up with the picture (it starts at the video's Start time).
 
@@ -137,7 +137,10 @@ Count-in
 Overlays
  • Show line text.
  • Timecode burn-in (Video tab).
- • Timecode on talent display.)~" },
+ • Timecode on talent display.
+
+Opening videos
+ • Put the video's audio on the timeline when opening a video (on by default).)~" },
 
 { L"Docking & Layout", LR"~(DOCKING & LAYOUT
 
@@ -161,7 +164,7 @@ Prepare
  2. Tools > ADR Video, then Open Video....
  3. Set Start (s) so the picture lines up with your project. For a new project, 0 is usually right.
  4. Setup: enter the "Video starts at" timecode and check the rate against the production's paperwork.
- 5. Click Guide Track to bring in the original dialogue.
+ 5. The original dialogue arrives as a track when the video opens. If you changed Start, delete that track and click Guide Track to make it again.
  6. Build the cue list: Import a cue sheet, or play through and Add a cue at each line to replace, typing the character and line.
 
 Record
@@ -178,7 +181,7 @@ Finish
 { L"Troubleshooting", LR"~(TROUBLESHOOTING
 
 "Sync unavailable: ..." on the bottom line
-ADR Video reads the play position from Audacity's playback toolbar time display. If you removed that display from the toolbar, add it back. Close and reopen the window afterwards.
+In Audacity 4, ADR Video reads the play position from the playback toolbar's time display. If you removed that display from the toolbar, add it back. Close and reopen the window afterwards. In Audacity 3, make sure a project window is open.
 
 The picture doesn't move
 Make sure a project is open, and that Start (s) isn't later than the play position (the bottom line says "Before video start").

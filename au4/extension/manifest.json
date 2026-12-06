@@ -4,7 +4,7 @@
     "title": "ADR Video",
     "description": "Video playback window synced to the timeline, for ADR and dubbing. Windows only.",
     "category": "Video",
-    "version": "0.1.0",
+    "version": "@PROJECT_VERSION@",
     "actions": [
         {
             "code": "toggle",

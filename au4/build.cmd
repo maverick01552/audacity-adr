@@ -1,11 +1,12 @@
 @echo off
 rem Builds ADR Video for Audacity 4.
-rem Output: D:\Audacity_ADR\build-adr4\ADR-Video-<version>.mext
+rem Output: D:\Audacity_ADR\build-au4\ADR-Video-<version>.mext
 rem         (drag it onto the Audacity 4 window to install)
 rem Pass "dev" to also copy it into your Audacity 4 extensions folder.
 setlocal
 set HERE=%~dp0
-set OUT=%HERE%..\build-adr4
+set OUT=%HERE%..\build-au4
+set "DEST=%LOCALAPPDATA%\audacity\Audacity4\extensions\adr-video"
 set PATH=%LOCALAPPDATA%\Programs\Python\Python311\Scripts;%PATH%
 
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -22,7 +23,6 @@ if /i "%1"=="dev" (
       echo Close Audacity 4 first to update the dev install.
       exit /b 1
    )
-   set DEST=%LOCALAPPDATA%\audacity\Audacity4\extensions\adr-video
    if exist "%DEST%" rmdir /s /q "%DEST%"
    xcopy /e /i /q /y "%OUT%\adr-video" "%DEST%\" >nul || exit /b 1
    echo Installed to %DEST%

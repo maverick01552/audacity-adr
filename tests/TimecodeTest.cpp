@@ -1,4 +1,4 @@
-#include "../native/Timecode.h"
+#include "Timecode.h"
 #include <cstdio>
 using namespace adr;
 int fails = 0;

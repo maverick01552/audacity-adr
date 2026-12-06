@@ -5,7 +5,7 @@
 #include <cstring>
 
 #include "AdrWindow.h"
-#include "QtBridge.h"
+#include "Host.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -36,7 +36,7 @@ extern "C" int32_t extension_dispatch_v0(const char *call, const ext_value *,
    if (std::strcmp(call, "toggle") == 0) {
       PinThisDll();
       // Run on the GUI thread once the menu action has finished.
-      qtbridge::RunOnGuiThread(&adr::ToggleWindow);
+      host::RunOnGuiThread(&adr::ToggleWindow);
       return EXT_STATUS_OK;
    }
    if (std::strcmp(call, "version") == 0) {
