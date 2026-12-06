@@ -1,0 +1,9 @@
+ADR Video (Audacity ADR for Audacity 4)
+
+ADR Video is free software under the GNU General Public License version 3,
+the same licence as Audacity 4. Source code:
+https://github.com/maverick01552/audacity-adr
+
+platform/windows/x86_64 contains FFmpeg 8.1 (LGPL build, from
+https://github.com/BtbN/FFmpeg-Builds), licensed under the GNU LGPL; see
+FFMPEG-LICENSE.txt there. FFmpeg source code: https://ffmpeg.org

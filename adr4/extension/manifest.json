@@ -1,0 +1,16 @@
+{
+    "uri": "musescore://extensions/adr-video",
+    "type": "macros",
+    "title": "ADR Video",
+    "description": "Video playback window synced to the timeline, for ADR and dubbing. Windows only.",
+    "category": "Video",
+    "version": "0.1.0",
+    "actions": [
+        {
+            "code": "toggle",
+            "title": "ADR Video",
+            "path": "main.js",
+            "func": "main"
+        }
+    ]
+}
